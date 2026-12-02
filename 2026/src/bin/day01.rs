@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 
-fn main() {
-    let input = include_str!("../../inputs/day01.txt");
-    println!("Part 1: {}", part1(input));
-    println!("Part 2: {}", part2(input));
+fn main() -> std::io::Result<()> {
+    let input_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("inputs/day01.txt");
+    let input = std::fs::read_to_string(input_path)?;
+    println!("Part 1: {}", part1(&input));
+    println!("Part 2: {}", part2(&input));
+    Ok(())
 }
 
 fn counter(input: &str) -> Vec<(&str, usize)> {
