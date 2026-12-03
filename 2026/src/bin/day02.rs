@@ -8,42 +8,56 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn make_ch_to_idx_map(input: &str) -> HashMap<char, usize> {
-    // Create map from char to index where it occurs
-    input
+const COLOR_ORDER: &str = "roygbv";
+
+fn color_positions() -> HashMap<char, usize> {
+    // Produce map from char to index in COLOR_ORDER
+    COLOR_ORDER
         .chars()
         .enumerate()
-        .map(|(idx, ch)| (ch, idx))
+        .map(|(position, color)| (color, position))
         .collect()
 }
 
-fn compute_dist(ch_to_idx_map: HashMap<char, usize>, chars: Vec<char>) -> usize {
-    let mut dist: usize = 0;
-    for ch in chars {
-        // Computes hop size from current position (dist) to next occurrence of ch
-        let diff: usize = 6 + ch_to_idx_map[&ch] - dist % 6;
-        if diff > 6 {
-            dist += diff - 6;
-        } else {
-            dist += diff;
-        }
+fn travel_distance(
+    color_positions: &HashMap<char, usize>,
+    colors: impl IntoIterator<Item = char>,
+) -> usize {
+    // Given map from color to index in waypoints AND given the color waypoints in the program input
+    // compute the distance travelable
+    let wheel_size = color_positions.len();
+    let mut total_distance = 0;
+    for color in colors {
+        // Get relative position in the color order
+        let current_position = total_distance % wheel_size;
+        // Get relative position of next waypoint
+        let next_position = color_positions[&color];
+        let distance = (next_position + wheel_size - current_position) % wheel_size;
+
+        // Moving to the same color requires a full revolution.
+        total_distance += if distance == 0 { wheel_size } else { distance };
     }
-    dist
+    total_distance
 }
 
 fn part1(input: &str) -> usize {
-    let ch_to_idx_map: HashMap<char, usize> = make_ch_to_idx_map("roygbv");
-    compute_dist(ch_to_idx_map, input.chars().collect())
+    // Prompt: What is distance traveled assuming starting at `r` and having to hop to next waypoint
+    // given waypoint order is input
+    travel_distance(&color_positions(), input.trim().chars())
 }
 
 fn part2(input: &str) -> usize {
-    let ch_to_idx_map: HashMap<char, usize> = make_ch_to_idx_map("roygbv");
+    // Prompt: What is the max distance travelable if you are allowed to visit the waypoints in
+    // input in any given order? 
+    let color_positions = color_positions();
+    let wheel_size = color_positions.len();
+    let mut colors: Vec<char> = input.trim().chars().collect();
 
-    // Sort input based on roygbv ordering of chars
-    let mut sorted_chars: Vec<char> = input.chars().collect();
-    sorted_chars.sort_unstable_by_key(|ch| (6 - ch_to_idx_map[ch]) % 6);
+    // Visit red first, then reverse wheel order to maximize forward travel.
+    // Grouping repeated colors makes each repeat require a full revolution.
+    colors.sort_unstable_by_key(|color| (wheel_size - color_positions[color]) % wheel_size);
 
-    compute_dist(ch_to_idx_map, sorted_chars)
+    travel_distance(&color_positions, colors)
 }
 
 #[cfg(test)]
@@ -57,7 +71,7 @@ mod tests {
         assert_eq!(part1("vbgyor"), 30);
         assert_eq!(part1("vvvvvv"), 35);
     }
-    
+
     #[test]
     fn test_part2() {
         assert_eq!(part2("rybryb"), 32);
@@ -66,4 +80,3 @@ mod tests {
         assert_eq!(part2("roygbvroygbvroygbv"), 103);
     }
 }
-

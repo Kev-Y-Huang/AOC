@@ -8,107 +8,64 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn counter(input: &str) -> Vec<(&str, usize)> {
-    // Define counter
-    let mut counter = HashMap::new();
-
-    // Iterate over lines
-    for id in input.lines() {
-        *counter.entry(id).or_insert(0) += 1;
+// Return IDs from least to most frequent.
+fn ids_by_frequency(input: &str) -> Vec<usize> {
+    // Map from ID to frequency
+    let mut counts = HashMap::new();
+    for line in input.lines() {
+        let id = line.trim().parse::<usize>().expect("expected a numeric ID");
+        *counts.entry(id).or_insert(0) += 1;
     }
 
-    // Dict -> Vec<(id, count)>
-    counter.into_iter().collect()
+    // Map -> list of (ID, count) tuples -> sorted list of tuples -> sorted list of IDs
+    let mut counts: Vec<_> = counts.into_iter().collect();
+    counts.sort_unstable_by_key(|&(_, count)| count);
+    counts.into_iter().map(|(id, _)| id).collect()
 }
 
 fn part1(input: &str) -> usize {
-    // Dict -> Vec<(id, count)>
-    let mut sorted_counts: Vec<(&str, usize)> = counter(input);
-
-    // Sort according to count
-    sorted_counts.sort_unstable_by_key(|&(_, count)| std::cmp::Reverse(count));
-
-    // Get top 3 ids
-    let top_3 = &sorted_counts[..3.min(sorted_counts.len())];
-
-    // part1 product after casting
-    top_3
-        .iter()
-        .map(|&(s, _)| s.trim().parse::<usize>().unwrap())
-        .product()
+    // Prompt: return product of 3 ids with highest frequency in the input
+    ids_by_frequency(input).into_iter().rev().take(3).product()
 }
 
 fn part2(input: &str) -> usize {
-    // Dict -> Vec<(id, count)>
-    let mut sorted_counts: Vec<(&str, usize)> = counter(input);
-
-    // Sort according to count
-    sorted_counts.sort_unstable_by_key(|&(_, count)| count);
-
-    // Get top 3 ids
-    let top_3 = &sorted_counts[..3.min(sorted_counts.len())];
-
-    // part1 product after casting
-    top_3
-        .iter()
-        .map(|&(s, _)| s.trim().parse::<usize>().unwrap())
-        .product()
+    // Prompt: return product of 3 ids with lowest frequency in the input
+    ids_by_frequency(input).into_iter().take(3).product()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const EXAMPLE: &str = "57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76";
+
     #[test]
     fn test_part1() {
-        let example = "57
-57
-55
-57
-76
-78
-57
-45
-43
-78
-43
-76
-43
-78
-57
-45
-57
-76
-43
-43
-76"; // Paste the puzzle's small example here
-        assert_eq!(part1(example), 186276); // Replace 0 with the example's expected answer
+        assert_eq!(part1(EXAMPLE), 186276);
     }
-    
+
     #[test]
     fn test_part2() {
-        let example = "57
-57
-55
-57
-76
-78
-57
-45
-43
-78
-43
-76
-43
-78
-57
-45
-57
-76
-43
-43
-76"; // Paste the puzzle's small example here
-        assert_eq!(part2(example), 193050); // Replace 0 with the example's expected answer
+        assert_eq!(part2(EXAMPLE), 193050);
     }
 }
-
